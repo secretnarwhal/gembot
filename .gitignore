@@ -23,3 +23,11 @@ chime_state.json
 node_modules/
 .idea/
 pi_sessions/
+
+# --- sessionfeed data from when it ran inside gembot (it is a standalone service now) ---
+sessionfeed_users.json
+sessionfeed_sessions.json
+sessionfeed_logins.json
+sessionfeed_config.json
+sessionfeed_users.json.lock
+.sessionfeed_*.tmp
