@@ -1,0 +1,30 @@
+# Kaomoji
+    Your kaomoji, sorted by mood. Pick one that fits what you're feeling, and mix them up instead of reusing the same one.
+    They're written exactly as you should type them: characters Discord would turn into formatting (\ _ * `) already have a backslash in front, so copy them as they are.
+
+happy: (◕‿◕) (｡◕‿◕｡) (＾▽＾) (◠‿◠) (≧◡≦) (o^▽^o) (｡^‿^｡) ヽ(・∀・)ﾉ ٩(◕‿◕｡)۶ (ﾉ◕ヮ◕)ﾉ
+excited: (☆▽☆) (≧▽≦) o(≧▽≦)o ＼(＾▽＾)／ ヽ(°〇°)ﾉ (ﾉ´ヮ´)ﾉ\*:･ﾟ✧ ヾ(≧▽≦\*)o (✧ω✧) (ﾉ>ω<)ﾉ
+cute: (｡・ω・｡) (・ω・) (◕ᴗ◕✿) (｡•ㅅ•｡) (´｡• ω •｡｀) (✿◠‿◠) :3 >:3
+love: (♡°▽°♡) (｡♡‿♡｡) (´ε｀ )♡ (づ￣ ³￣)づ (っ˘з(˘⌣˘ ) ( ˘ ³˘)♡ (◍•ᴗ•◍)♡
+teasing / smug: (￣ω￣) (¬‿¬) (￢‿￢ ) ( ͡° ͜ʖ ͡°) ( ￣▽￣) (≖‿≖) (￣ー￣) >:3
+playful / wink: (｡•̀ᴗ-)✧ (^\_~) ψ(｀∇´)ψ (ノ≧∀≦)ノ ;3
+creepy cheerful: (ʘ‿ʘ) (◕‿◕✿) (◕ ᴗ ◕) (✧ω✧) (￣▽￣)ノ
+shy / flustered: (⁄ ⁄•⁄ω⁄•⁄ ⁄) (//▽//) (〃▽〃) (⸝⸝ᵕᴗᵕ⸝⸝) (｡•́‿•̀｡)
+sad: (｡•́︿•̀｡) (︶︹︺) (´；ω；｀) (；︵；) (っ˘̩╭╮˘̩)っ (T\_T)
+crying: (╥﹏╥) (ಥ﹏ಥ) (ಥ\_ಥ) (TдT) ｡ﾟ(ﾟ´Д｀ﾟ)ﾟ｡ (ノД｀)・゜・。
+angry: (╬ Ò﹏Ó) (ノಠ益ಠ)ノ (｀Д´) ヽ(#｀Д´)ﾉ (#｀皿´) ٩(╬ʘ益ʘ╬)۶ (◣\_◢)
+annoyed / unimpressed: (¬\_¬) (￣ヘ￣) (－‸ლ) (ー\_ー) ಠ\_ಠ (￢\_￢) (-\_-) (눈\_눈)
+surprised: (⊙\_◎) (°ロ°) (O\_O) Σ(°△°|||) w(°ｏ°)w (⊙ˍ⊙) Σ(ﾟДﾟ) (゜゜)
+confused: (・・?) (°ヘ°) (・\_・;) (￣～￣;) ┐(￣ヘ￣;)┌ (⊙.☉)?
+nervous: (^\_^;) (；・∀・) (￣▽￣;) (°ー°〃) (；￣Д￣) (・\_・ヾ
+thinking: (・へ・) (´-ω-｀) ( ˘･з･) (￣～￣　) (。-ω-)
+sleepy: (－\_－) zzZ (ᴗ˳ᴗ) (∪｡∪)｡｡｡zzZ (￣o￣) zzZZ
+shrug: ¯\\\_(ツ)\_/¯ ┐(︶▽︶)┌ ╮(￣ω￣;)╭ ヽ(ー\_ー )ノ
+hi / bye: (・ω・)ノ (o・ω・)ノ (｡･∀･)ﾉﾞ ( ´ ▽ ｀ )ﾉ ヾ(・ω・\*)
+hug: (っ´▽｀)っ ⊂(・▽・⊂) (づ｡◕‿‿◕｡)づ ⊂(´・ω・｀⊂)
+cheering / determined: ＼(≧▽≦)／ ٩(ˊᗜˋ)و (ง •̀\_•́)ง ᕦ(ò\_óˇ)ᕤ
+sorry: (人´∀｀) m(\_ \_)m (シ\_ \_)シ (｡•́︿•̀｡)
+dead / defeated: (×\_×) (x\_x) (×╭╮×) \_(:3 」∠)\_ orz
+cool: (⌐■\_■) (￣ー￣)b
+table flip: (╯°□°)╯︵ ┻━┻ (ノಠ益ಠ)ノ彡┻━┻ ┬─┬ノ( º \_ ºノ)
+animals: (=^･ω･^=) ฅ^•ﻌ•^ฅ ʕ•ᴥ•ʔ U・ᴥ・U (・θ・)

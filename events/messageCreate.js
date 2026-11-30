@@ -1,171 +1,106 @@
-const fs = require('fs').promises;
-const { AttachmentBuilder } = require('discord.js');
-const geminiManager = require('../utils/geminiManager');
+const { PermissionsBitField } = require('discord.js');
+const conversation = require('../utils/conversation');
+const scryfall = require('../utils/scryfall');
+const piBridge = require('../utils/piBridge');
+
+// "gem" as a word, so "management", "engagement" or "gemstone" don't wake Gem up
+const NAME_TRIGGER = /\bgem\b/i;
+
+async function sendReplies(message, replies) {
+    for (let i = 0; i < replies.length; i++) {
+        if (i === 0) await message.reply(replies[i]);
+        else await message.channel.send(replies[i]);
+    }
+}
+
+/**
+ * Answer [[Card Name]] references with card embeds, like the Scryfall bot.
+ * @returns {Promise<string[]>} display keys of the cards shown
+ */
+async function postCardLookups(message, queries) {
+    const { embeds, shownKeys, errors } = await scryfall.lookupCardQueries(queries);
+    const text = errors.length ? `Couldn't find: ${errors.join('\n')}` : '';
+    await sendReplies(message, conversation.buildReplies(text, embeds));
+    return shownKeys;
+}
 
 module.exports = {
     name: 'messageCreate',
     async execute(message, client) {
         if (message.author.bot) return;
 
+        // The owner's DMs are a persistent pi chat (/clear starts a new one)
+        if (piBridge.handlesDM(message)) return piBridge.handleDM(message);
+
         const isDM = !message.guild;
         const isAllowedChannel = isDM || client.allowedChannels.includes(message.channel.id);
-        
+
         if (!isAllowedChannel) return;
 
-        const mentionTriggers = ['1392960230228492508', 'gem'];
-        const contentLower = message.content.toLowerCase();
-        
-        // Ensure message.reference exists before checking resolved
-        const isReplyToBot = message.reference?.messageId && 
-                             message.mentions.repliedUser?.id === client.user.id;
-                             
-        const containsMention = message.mentions.has(client.user) || 
-                                mentionTriggers.some(word => contentLower.includes(word));
+        const isReplyToBot = message.reference?.messageId &&
+            message.mentions.repliedUser?.id === client.user.id;
 
-        if (!isDM && !isReplyToBot && !containsMention) return;
+        const containsMention = message.mentions.has(client.user) || NAME_TRIGGER.test(message.content);
+
+        const cardQueries = scryfall.findCardQueries(message.content);
+        // A message that is only [[card]] lookups gets the cards, not a chat reply
+        const onlyCards = cardQueries.length > 0 && !scryfall.withoutCardQueries(message.content)
+            && message.attachments.size === 0;
+        // A support ticket thread is a conversation with Gem
+        const isTicket = Boolean(client.ticketChannelIds?.has(message.channel.id));
+        // Anything else is left alone here; Gem joins in on her own schedule (utils/chimeIn.js)
+        const wantsGem = !onlyCards && (isDM || isTicket || isReplyToBot || containsMention);
+
+        if (!cardQueries.length && !wantsGem) return;
 
         // Visual indicator that the bot is thinking
-        await message.channel.sendTyping();
+        await message.channel.sendTyping().catch(() => { });
+
+        let alreadyShown = [];
+        if (cardQueries.length) {
+            try {
+                alreadyShown = await postCardLookups(message, cardQueries);
+            } catch (error) {
+                console.error("Error looking up cards:", error);
+            }
+        }
+        if (!wantsGem) return;
 
         try {
-            const userId = message.author.id;
-            const channelId = message.channel.id;
+            // A person would see what this message replies to, so Gem should too
+            const referenceMessage = message.reference?.messageId
+                ? await message.fetchReference().catch(() => null)
+                : null;
 
-            // 1. Load Persona
-            let persona = await fs.readFile(client.configFiles.persona, 'utf8').catch(() => "");
-            
-            // 2. Build Context (Short-term and Long-term memory)
-            const contextString = await buildContextPrompt(userId, channelId, client.configFiles);
-            let promptParts = [contextString];
+            const canReadHistory = isDM || Boolean(
+                message.channel.permissionsFor(message.member)?.has(PermissionsBitField.Flags.ReadMessageHistory)
+            );
 
-            // 3. Process the current message and attachments
-            let userContent = message.content || "[Continuation without text]";
-            
-            for (const [id, attachment] of message.attachments) {
-                if (attachment.contentType && attachment.contentType.startsWith('image/')) {
-                    // Fetch image and convert to base64 for the new SDK
-                    const response = await fetch(attachment.url);
-                    const arrayBuffer = await response.arrayBuffer();
-                    const buffer = Buffer.from(arrayBuffer);
-                    
-                    promptParts.push({
-                        inlineData: {
-                            data: buffer.toString('base64'),
-                            mimeType: attachment.contentType
-                        }
-                    });
-                } else if (attachment.contentType && attachment.contentType.startsWith('text/')) {
-                    const response = await fetch(attachment.url);
-                    const textContent = await response.text();
-                    userContent += `\n\n--- ATTACHED FILE: ${attachment.name} ---\n${textContent}\n--- END FILE ---`;
-                }
-            }
+            const answer = await conversation.respond({
+                client,
+                user: message.author,
+                member: message.member,
+                guildId: message.guild?.id || null,
+                guild: message.guild,
+                channel: message.channel,
+                channelId: message.channel.id,
+                content: message.content,
+                attachments: [...message.attachments.values()],
+                embeds: message.embeds,
+                referenceMessage,
+                historyBeforeId: message.id,
+                canReadHistory,
+                alreadyShown,
+                reply: (options) => message.reply(options)
+            });
 
-            promptParts.push(`\n${message.author.displayName} (<@${userId}>): ${userContent}\n--- END CURRENT USER PROMPT ---`);
+            // Gem chose to say nothing, or the model returned nothing: either way, stay quiet
+            if (!answer) return;
 
-            // 4. Generate Response
-            const response = await geminiManager.generateContentWithRotation(promptParts, persona);
-            
-            if (!response || !response.text) {
-                return message.reply("My response was blocked or empty. This might be due to safety filters.");
-            }
-
-            const botText = response.text;
-
-            // 5. Send Chunked Message (Discord 2000 character limit)
-            await sendLongMessage(message, botText);
-
-            // 6. Async background tasks: Save history and update notes
-            logToChatHistory(channelId, message.author, userContent, botText, client.configFiles).catch(console.error);
-            updateNotesWithGemini(userId, userContent, botText, client.configFiles).catch(console.error);
-
+            await sendReplies(message, conversation.buildReplies(answer.text, answer.embeds));
         } catch (error) {
             console.error("Error in messageCreate:", error);
-            message.reply(`An error occurred: ${error.message}`);
+            message.reply(`An error occurred: ${error.message}`).catch(() => { });
         }
     }
 };
-
-// --- Helper Functions ---
-
-async function buildContextPrompt(userId, channelId, configFiles) {
-    let userNotes = "No notes on this user yet.";
-    try {
-        const notesData = JSON.parse(await fs.readFile(configFiles.notes, 'utf8'));
-        userNotes = notesData[userId] || userNotes;
-    } catch (e) {}
-
-    let shortTermMemory = "No chat history found for this channel.";
-    try {
-        const historyData = JSON.parse(await fs.readFile(configFiles.history, 'utf8'));
-        const channelHistory = historyData[channelId] || [];
-        // Grab the last 1000 messages (500 turns)
-        const recentHistory = channelHistory.slice(-1000); 
-        
-        shortTermMemory = recentHistory.map(entry => {
-            const time = new Date(entry.timestamp).toISOString().replace('T', ' ').substring(0, 19) + ' UTC';
-            return `[${time}] ${entry.author_name}: ${entry.content}`;
-        }).join('\n');
-    } catch (e) {}
-
-    return `### My Long-Term Notes on <@${userId}>:\n${userNotes}\n\n--- BEGIN CONVERSATION HISTORY ---\n${shortTermMemory}\n--- END CONVERSATION HISTORY ---\n\n--- BEGIN CURRENT USER PROMPT ---`;
-}
-
-async function sendLongMessage(message, text) {
-    // Basic regex to strip out image generation tags if necessary, just like your python code
-    const cleanText = text.replace(/\[Image of[^\]]+\]/g, '').trim() || "Done!";
-    
-    // Chunking to 2000 characters
-    const chunks = cleanText.match(/[\s\S]{1,1999}/g) || [];
-    for (let i = 0; i < chunks.length; i++) {
-        if (i === 0) await message.reply(chunks[i]);
-        else await message.channel.send(chunks[i]);
-    }
-}
-
-async function logToChatHistory(channelId, author, userContent, botText, configFiles) {
-    let history = {};
-    try { history = JSON.parse(await fs.readFile(configFiles.history, 'utf8')); } catch (e) {}
-
-    if (!history[channelId]) history[channelId] = [];
-
-    history[channelId].push({
-        role: "user", author_id: author.id, author_name: author.displayName,
-        timestamp: new Date().toISOString(), content: userContent
-    });
-    
-    history[channelId].push({
-        role: "model", author_id: "bot", author_name: "Gembot",
-        timestamp: new Date().toISOString(), content: botText
-    });
-
-    await fs.writeFile(configFiles.history, JSON.stringify(history, null, 4));
-}
-
-async function updateNotesWithGemini(userId, userContent, botText, configFiles) {
-    // Read meta persona
-    let metaPersona = await fs.readFile(configFiles.meta_persona, 'utf8').catch(() => "");
-    
-    let existingNotes = "No notes on this user yet.";
-    let allNotes = {};
-    try { 
-        allNotes = JSON.parse(await fs.readFile(configFiles.notes, 'utf8')); 
-        existingNotes = allNotes[userId] || existingNotes;
-    } catch (e) {}
-
-    const conciseSummary = `User Prompt: '${userContent.substring(0, 200)}'\nBot Response: '${botText.substring(0, 200)}'`;
-    
-    const updatePrompt = `**Existing Notes on User <@${userId}>:**\n${existingNotes}\n\n**Recent Conversation Summary:**\n${conciseSummary}\n\nPlease update the notes based on this new information. Follow your persona guidelines strictly: keep notes under 2000 characters, summarize rather than quote, focus on key facts and personality traits, and maintain the structured format with markdown headings.`;
-
-    try {
-        const response = await geminiManager.generateContentWithRotation([updatePrompt], metaPersona);
-        if (response && response.text) {
-            let newNotes = response.text.trim();
-            if (newNotes.length > 2000) newNotes = newNotes.substring(0, 1997) + "...";
-            allNotes[userId] = newNotes;
-            await fs.writeFile(configFiles.notes, JSON.stringify(allNotes, null, 4));
-        }
-    } catch (e) {
-        console.error(`Failed to update notes for ${userId}:`, e);
-    }
-}

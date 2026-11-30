@@ -6,19 +6,15 @@ chat_history.json
 meta_persona.txt
 user_notes.json
 channel_ids.json
+open_tickets.json
+ticket_config.json
+github_config.json
+github_links.json
+github_seen.json
+chime_state.json
 
-# --- Python ---
-# Ignore virtual environment folders
-/venv/
-/.venv/
-/env/
-/.env/
+# --- Secrets ---
 .env
-
-# Ignore Python cache files
-__pycache__/
-*.py[cod]
-*$py.class
 
 # --- IDE / Editor specific files ---
 # Visual Studio Code
@@ -26,3 +22,4 @@ __pycache__/
 
 node_modules/
 .idea/
+pi_sessions/
